@@ -52,7 +52,21 @@ const resend = process.env.RESEND_API_KEY
         if (!res.ok) throw new Error(`Resend ${res.status}: ${body}`);
         return JSON.parse(body);
       },
-      verify: async () => {},
+      // Ask Resend about the key and the sending domain; a sending-only key can't list domains, which is fine.
+      async verify() {
+        const res = await fetch('https://api.resend.com/domains', {
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+          signal: AbortSignal.timeout(15000),
+        });
+        const body = await res.text();
+        if (res.ok) {
+          const domains = (JSON.parse(body).data || []).map((d) => `${d.name} (${d.status})`);
+          console.log(`[contact] Resend domains: ${domains.join(', ') || 'none'}`);
+          return;
+        }
+        if (/restricted_api_key/.test(body)) return; // valid sending-only key
+        throw new Error(`Resend ${res.status}: ${body}`);
+      },
     }
   : null;
 
