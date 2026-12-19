@@ -290,6 +290,26 @@ export const whyUs = [
   { name: 'Regional Understanding with Global Capability', text: 'Local hiring practice and business norms, backed by international delivery capacity.' },
 ];
 
+// Lucid Health: a LucidAccuracy business on its own subdomain. Copy is taken from
+// the Lucid Health site (Cloudisoft/LucidHealth, src/content/site.ts); claims it has
+// not confirmed yet (free audit, charge entry, security practices…) are left out.
+export const lucidHealth = {
+  name: 'Lucid Health',
+  url: 'https://lucidhealth.lucidaccuracy.com/',
+  eyebrow: 'Medical billing · Coding · AR recovery · Revenue cycle management',
+  title: 'Get paid for the care you deliver.',
+  body: 'Lucid Health provides medical billing, coding and revenue cycle management for independent practices, clinics and specialty groups across the United States. We handle the billing so your team can focus on patients.',
+  extra: 'Choose the full revenue cycle or only the pieces you need, including accident & injury billing for auto, no-fault and workers’ comp cases.',
+  steps: [
+    { icon: 'ShieldCheck', title: 'Access', text: 'Eligibility verification and prior authorization.' },
+    { icon: 'FileCode2', title: 'Coding', text: 'Medical coding to payer requirements.' },
+    { icon: 'Send', title: 'Claims', text: 'Claim preparation, submission and tracking.' },
+    { icon: 'Wallet', title: 'Payments', text: 'ERA / EOB posting and payment reconciliation.' },
+    { icon: 'RotateCcw', title: 'AR & Denials', text: 'Follow-up, denial management, appeals and aged AR.' },
+    { icon: 'ChartColumn', title: 'Reporting', text: 'KPI reports, audits and revenue cycle visibility.' },
+  ],
+};
+
 export const agent = {
   name: 'LucidAI Calling Agent',
   hero: 'Meet Your AI Calling Agent',

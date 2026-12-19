@@ -5,6 +5,7 @@
   { "value": "Training & Development", "icon": "GraduationCap", "topics": ["Training & Development"] },
   { "value": "Consulting", "icon": "Compass", "topics": ["Consulting"] },
   { "value": "Business Process Solutions", "icon": "Workflow", "topics": ["Business Process Solutions"] },
+  { "value": "Lucid Health (medical billing)", "icon": "HeartPulse", "topics": ["Lucid Health"] },
   { "value": "Careers / job opportunities", "icon": "Briefcase", "topics": ["Careers"] },
   { "value": "Something else", "icon": "MessageSquare", "topics": [] }
 ]

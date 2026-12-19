@@ -12,7 +12,7 @@ import ContactForm from '../components/ContactForm.astro';
 import { videos, videoSchema } from '../data/videos';
 import Faq from '../components/Faq.astro';
 import { faqSchema } from '../data/schema';
-import { homeFaqs, site, pillars, solutions, industries, techCapabilities, whyUs, projects, agent, locations, markets } from '../data/site';
+import { homeFaqs, lucidHealth, site, pillars, solutions, industries, techCapabilities, whyUs, projects, agent, locations, markets } from '../data/site';
 
 const support = solutions.filter((s) => ['training', 'consulting', 'business-process'].includes(s.slug));
 const featured = [projects[0], projects[2], projects[1]];
@@ -248,6 +248,41 @@ const shortlist = [
     </div>
   </section>
 
+  <!-- 4b. Lucid Health -->
+  <section class="section section--sand lh" id="lucid-health" aria-labelledby="lh-title">
+    <div class="wrap lh__in">
+      <div class="lh__copy">
+        <p class="lh__tag" data-reveal><Icon name="HeartPulse" size={18} /> {lucidHealth.name} · a LucidAccuracy business</p>
+        <h2 id="lh-title" data-reveal="mask" style="--i:1">{lucidHealth.title}</h2>
+        <p class="lh__eyebrow" data-reveal style="--i:2">{lucidHealth.eyebrow}</p>
+        <p class="lead" data-reveal style="--i:2">{lucidHealth.body}</p>
+        <p class="lh__extra" data-reveal style="--i:3">{lucidHealth.extra}</p>
+        <div class="actions" data-reveal style="--i:4">
+          <a href={lucidHealth.url} class="btn btn--amber" rel="noopener">Visit Lucid Health <Icon name="ArrowUpRight" /></a>
+          <a href="/contact/?topic=Lucid%20Health" class="btn btn--ghost">Talk to our team</a>
+        </div>
+      </div>
+      <div class="lh__how" data-reveal="scale">
+        <h3>How it works</h3>
+        <p class="lh__how-sub">Six stages, one connected process, from the patient visit to the payment.</p>
+        <ol class="lh__steps">
+          {
+            lucidHealth.steps.map((st, i) => (
+              <li>
+                <span class="lh__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <span class="lh__icon" aria-hidden="true"><Icon name={st.icon} size={20} /></span>
+                <div>
+                  <h4>{st.title}</h4>
+                  <p>{st.text}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+  </section>
+
   <!-- 5. Industries -->
   <section class="section industries">
     <div class="wrap">
@@ -451,6 +486,104 @@ const shortlist = [
 </Base>
 
 <style>
+  /* ---------- Lucid Health ---------- */
+  .lh__in {
+    display: grid;
+    gap: 48px 72px;
+    align-items: center;
+  }
+  .lh__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    font-weight: 600;
+    color: var(--teal-deep);
+  }
+  .lh__eyebrow {
+    margin: 16px 0 20px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--teal-deep);
+  }
+  .lh__extra {
+    margin-top: 16px;
+    max-width: 58ch;
+    color: var(--ink-2);
+  }
+  .lh .actions {
+    margin-top: 32px;
+  }
+  .lh__how {
+    padding: clamp(24px, 3vw, 36px);
+    border-radius: var(--r-lg);
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .lh__how h3 {
+    font-size: 1.375rem;
+  }
+  .lh__how-sub {
+    margin: 6px 0 22px;
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+  }
+  .lh__steps {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lh__steps li {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--teal-tint);
+    transition: transform 0.35s var(--ease);
+  }
+  .lh__steps li:hover {
+    transform: translateX(4px);
+  }
+  .lh__num {
+    padding-top: 2px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--teal-deep);
+  }
+  .lh__icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--teal-deep);
+  }
+  .lh__steps h4 {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .lh__steps p {
+    margin-top: 2px;
+    font-size: 0.9375rem;
+    color: var(--ink-2);
+  }
+  @media (min-width: 1000px) {
+    .lh__in {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+  @media (min-width: 640px) and (max-width: 999px) {
+    .lh__steps {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
   /* ---------- Hero ---------- */
   .hero {
     position: relative;
