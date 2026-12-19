@@ -4,7 +4,8 @@
 // Each submission is
 //   1. written to the log (always visible in the Railway dashboard),
 //   2. appended to $DATA_DIR/submissions.jsonl when DATA_DIR is set (a Railway volume),
-//   3. emailed to $NOTIFY_TO when SMTP_HOST, SMTP_USER and SMTP_PASS are set.
+//   3. emailed to $NOTIFY_TO, with a thank-you email to the visitor, when SMTP_HOST,
+//      SMTP_USER and SMTP_PASS are set.
 //
 // Environment: PORT, DATA_DIR, NOTIFY_TO, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM.
 
@@ -21,6 +22,7 @@ const dist = join(root, 'dist');
 const port = Number(process.env.PORT || 8080);
 const dataDir = process.env.DATA_DIR;
 const notifyTo = process.env.NOTIFY_TO || 'Info@lucidaccuracy.com';
+const PHONE = process.env.CONTACT_PHONE || '+1 307-999-9564';
 
 export const SERVICES = JSON.parse(readFileSync(join(root, 'src/data/contact-services.json'), 'utf8')).map((s) => s.value);
 
@@ -78,28 +80,70 @@ async function deliver(sub) {
     await mkdir(dataDir, { recursive: true });
     await appendFile(join(dataDir, 'submissions.jsonl'), JSON.stringify(sub) + '\n');
   }
-  if (mailer) {
-    const rows = [
-      ['Name', sub.name],
-      ['Email', sub.email],
-      ['Phone', sub.phone || '—'],
-      ['Company', sub.company || '—'],
-      ['Country', sub.country || '—'],
-      ['Interested in', sub.services.join(', ')],
-      ['Received', sub.receivedAt],
-      ['Reference', sub.id],
-    ];
-    await mailer.sendMail({
-      from: process.env.MAIL_FROM || `LucidAccuracy Website <${process.env.SMTP_USER}>`,
+  if (!mailer) return;
+  const from = process.env.MAIL_FROM || `LucidAccuracy <${process.env.SMTP_USER}>`;
+  const rows = [
+    ['Name', sub.name],
+    ['Email', sub.email],
+    ['Phone', sub.phone || '—'],
+    ['Company', sub.company || '—'],
+    ['Country', sub.country || '—'],
+    ['Interested in', sub.services.join(', ')],
+    ['Page', sub.page || '—'],
+    ['Received', sub.receivedAt],
+    ['Reference', sub.id],
+  ];
+  const font = 'font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1f2933';
+  const table = rows.map(([k, v]) => `<tr><td style="color:#555;padding:6px 12px 6px 0;vertical-align:top"><b>${k}</b></td><td style="padding:6px 0">${escape(v)}</td></tr>`).join('');
+
+  // 1. Notification to the team. 2. Thank-you to the visitor. Sent separately so one failing doesn't stop the other.
+  const results = await Promise.allSettled([
+    mailer.sendMail({
+      from,
       to: notifyTo,
       replyTo: `${sub.name} <${sub.email}>`,
       subject: `New enquiry: ${sub.services.join(', ')} — ${sub.name}${sub.company ? `, ${sub.company}` : ''}`,
-      text: `${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${sub.message}`,
-      html: `<table cellpadding="6" style="font-family:Arial,sans-serif;font-size:14px;border-collapse:collapse">${rows
-        .map(([k, v]) => `<tr><td style="color:#555"><b>${k}</b></td><td>${escape(v)}</td></tr>`)
-        .join('')}</table><p style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap">${escape(sub.message)}</p>`,
-    });
-  }
+      text: `New enquiry from the website.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nMessage:\n${sub.message}\n\nReply to this email to answer ${sub.name} directly.`,
+      html: `<div style="${font}"><p>New enquiry from the website.</p><table style="border-collapse:collapse;${font}">${table}</table><p><b>Message</b></p><p style="white-space:pre-wrap">${escape(sub.message)}</p><p style="color:#555">Reply to this email to answer ${escape(sub.name)} directly.</p></div>`,
+    }),
+    mailer.sendMail({
+      from,
+      to: `${sub.name} <${sub.email}>`,
+      replyTo: notifyTo,
+      subject: 'Thank you for contacting LucidAccuracy',
+      text: [
+        `Hi ${sub.name},`,
+        '',
+        'Thank you for getting in touch with LucidAccuracy. We have received your request and someone from our team will contact you within 24–48 hours.',
+        '',
+        `You asked about: ${sub.services.join(', ')}`,
+        `Your reference: ${sub.id}`,
+        '',
+        'Your message:',
+        sub.message,
+        '',
+        `If you need us sooner, reply to this email or call ${PHONE}.`,
+        '',
+        'Kind regards,',
+        'The LucidAccuracy team',
+        'https://lucidaccuracy.com',
+      ].join('\n'),
+      html: `<div style="${font};max-width:560px">
+<p>Hi ${escape(sub.name)},</p>
+<p>Thank you for getting in touch with LucidAccuracy. We have received your request and someone from our team will contact you within <b>24–48 hours</b>.</p>
+<table style="border-collapse:collapse;${font}"><tr><td style="color:#555;padding:4px 12px 4px 0"><b>You asked about</b></td><td>${escape(sub.services.join(', '))}</td></tr><tr><td style="color:#555;padding:4px 12px 4px 0"><b>Your reference</b></td><td>${escape(sub.id)}</td></tr></table>
+<p style="margin-top:18px"><b>Your message</b></p>
+<p style="white-space:pre-wrap;background:#f4f7f6;padding:12px 14px;border-radius:8px">${escape(sub.message)}</p>
+<p>If you need us sooner, reply to this email or call <a href="tel:${PHONE.replace(/[^+\d]/g, '')}">${PHONE}</a>.</p>
+<p>Kind regards,<br>The LucidAccuracy team<br><a href="https://lucidaccuracy.com">lucidaccuracy.com</a></p>
+</div>`,
+    }),
+  ]);
+  results.forEach((r, i) => {
+    const what = i === 0 ? `notification to ${notifyTo}` : `thank-you to ${sub.email}`;
+    if (r.status === 'fulfilled') console.log(`[contact] sent ${what} (${sub.id})`);
+    else console.error(`[contact] failed to send ${what} (${sub.id})`, r.reason);
+  });
 }
 
 // ---------- app ----------
