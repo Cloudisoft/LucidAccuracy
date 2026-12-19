@@ -4,10 +4,10 @@
 // Each submission is
 //   1. written to the log (always visible in the Railway dashboard),
 //   2. appended to $DATA_DIR/submissions.jsonl when DATA_DIR is set (a Railway volume),
-//   3. emailed to $NOTIFY_TO, with a thank-you email to the visitor, when SMTP_HOST,
-//      SMTP_USER and SMTP_PASS are set.
+//   3. emailed to $NOTIFY_TO, with a thank-you email to the visitor, when
+//      RESEND_API_KEY (preferred) or SMTP_HOST, SMTP_USER and SMTP_PASS are set.
 //
-// Environment: PORT, DATA_DIR, NOTIFY_TO, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM.
+// Environment: PORT, DATA_DIR, NOTIFY_TO, RESEND_API_KEY, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM.
 
 import express from 'express';
 import compression from 'compression';
@@ -26,7 +26,9 @@ const PHONE = process.env.CONTACT_PHONE || '+1 307-999-9564';
 
 export const SERVICES = JSON.parse(readFileSync(join(root, 'src/data/contact-services.json'), 'utf8')).map((s) => s.value);
 
-const mailer =
+// Email goes through Resend's HTTPS API when RESEND_API_KEY is set (works on every
+// Railway plan), otherwise through SMTP (Railway allows SMTP on the Pro plan only).
+const smtp =
   process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
     ? nodemailer.createTransport({
         host: process.env.SMTP_HOST,
@@ -35,6 +37,26 @@ const mailer =
         auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
       })
     : null;
+
+const resend = process.env.RESEND_API_KEY
+  ? {
+      name: 'Resend',
+      async sendMail({ from, to, replyTo, subject, text, html }) {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from, to: [to], reply_to: replyTo ? [replyTo] : undefined, subject, text, html }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const body = await res.text();
+        if (!res.ok) throw new Error(`Resend ${res.status}: ${body}`);
+        return JSON.parse(body);
+      },
+      verify: async () => {},
+    }
+  : null;
+
+const mailer = resend || (smtp && { name: `SMTP ${process.env.SMTP_HOST}`, sendMail: (m) => smtp.sendMail(m), verify: () => smtp.verify() });
 
 // ---------- validation ----------
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max) : '');
@@ -81,7 +103,7 @@ async function deliver(sub) {
     await appendFile(join(dataDir, 'submissions.jsonl'), JSON.stringify(sub) + '\n');
   }
   if (!mailer) return;
-  const from = process.env.MAIL_FROM || `LucidAccuracy <${process.env.SMTP_USER}>`;
+  const from = process.env.MAIL_FROM || `LucidAccuracy <${process.env.SMTP_USER || notifyTo}>`;
   const rows = [
     ['Name', sub.name],
     ['Email', sub.email],
@@ -209,8 +231,8 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
   app.listen(port, () => console.log(`LucidAccuracy listening on ${port} (email ${mailer ? 'on' : 'off'}, storage ${dataDir || 'off'})`));
   // Check the mailbox login once at startup so a wrong password shows up in the log straight away.
   mailer?.verify().then(
-    () => console.log(`[contact] SMTP login OK (${process.env.SMTP_USER} @ ${process.env.SMTP_HOST})`),
-    (err) => console.error(`[contact] SMTP login FAILED (${process.env.SMTP_USER} @ ${process.env.SMTP_HOST}): ${err.message}`),
+    () => console.log(`[contact] email ready via ${mailer.name}`),
+    (err) => console.error(`[contact] email login FAILED via ${mailer.name}: ${err.message}`),
   );
 }
 

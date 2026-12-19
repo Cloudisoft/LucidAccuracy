@@ -46,8 +46,8 @@ npm run build
 
 Railway variables:
 
-- `DATA_DIR=/data`, `NOTIFY_TO=Info@lucidaccuracy.com`
-- `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465`, `SMTP_USER=Info@lucidaccuracy.com`
-- `SMTP_PASS` — the mailbox password, set by the owner in the Railway dashboard (never commit it).
+- `DATA_DIR=/data`, `NOTIFY_TO=Info@lucidaccuracy.com`, `MAIL_FROM=LucidAccuracy <Info@lucidaccuracy.com>`
+- `RESEND_API_KEY`: the Resend API key, set by the owner in the Railway dashboard (never commit it). Email is sent through Resend's HTTPS API, because Railway blocks outgoing SMTP below the Pro plan. The sending domain (lucidaccuracy.com) must be verified in Resend.
+- SMTP fallback, used only when `RESEND_API_KEY` is not set (needs Railway Pro): `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465`, `SMTP_USER=Info@lucidaccuracy.com`, `SMTP_PASS`.
 
 `GET /api/health` reports whether email and storage are active. Run locally with `npm run build && npm start`.
