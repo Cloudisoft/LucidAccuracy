@@ -207,6 +207,11 @@ app.use((_req, res) => res.status(404).sendFile(join(dist, '404.html')));
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
   app.listen(port, () => console.log(`LucidAccuracy listening on ${port} (email ${mailer ? 'on' : 'off'}, storage ${dataDir || 'off'})`));
+  // Check the mailbox login once at startup so a wrong password shows up in the log straight away.
+  mailer?.verify().then(
+    () => console.log(`[contact] SMTP login OK (${process.env.SMTP_USER} @ ${process.env.SMTP_HOST})`),
+    (err) => console.error(`[contact] SMTP login FAILED (${process.env.SMTP_USER} @ ${process.env.SMTP_HOST}): ${err.message}`),
+  );
 }
 
 export default app;
