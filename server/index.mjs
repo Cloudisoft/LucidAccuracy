@@ -60,8 +60,16 @@ const resend = process.env.RESEND_API_KEY
         });
         const body = await res.text();
         if (res.ok) {
-          const domains = (JSON.parse(body).data || []).map((d) => `${d.name} (${d.status})`);
-          console.log(`[contact] Resend domains: ${domains.join(', ') || 'none'}`);
+          const list = JSON.parse(body).data || [];
+          console.log(`[contact] Resend domains: ${list.map((d) => `${d.name} (${d.status})`).join(', ') || 'none'}`);
+          // An unverified domain can't send: log the DNS records it needs and ask Resend to check them.
+          for (const d of list.filter((x) => x.status !== 'verified')) {
+            const auth = { Authorization: `Bearer ${process.env.RESEND_API_KEY}` };
+            const info = await (await fetch(`https://api.resend.com/domains/${d.id}`, { headers: auth })).json();
+            for (const r of info.records || [])
+              console.log(`[contact] Resend DNS for ${d.name}: ${r.type} ${r.name} -> ${r.value}${r.priority ? ` (priority ${r.priority})` : ''} [${r.status}]`);
+            await fetch(`https://api.resend.com/domains/${d.id}/verify`, { method: 'POST', headers: auth });
+          }
           return;
         }
         if (/restricted_api_key/.test(body)) return; // valid sending-only key
